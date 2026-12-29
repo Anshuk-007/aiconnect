@@ -4,6 +4,7 @@ import { ChatView } from './ChatView.tsx';
 import { demoTools } from './demoTools.ts';
 import { SegmentedControl } from './SegmentedControl.tsx';
 import { SdkMode } from './sdkMode/SdkMode.tsx';
+import { PerformanceMonitor } from './PerformanceMonitor.tsx';
 
 const SYSTEM = 'You recommend books from this site\'s catalog. Always search the catalog before recommending.';
 
@@ -11,18 +12,23 @@ const SYSTEM = 'You recommend books from this site\'s catalog. Always search the
 const MODES = [
   { id: 'hook', label: 'Chat hook' },
   { id: 'sdk', label: 'SDK mode' },
+  { id: 'monitor', label: 'Performance Monitor' },
 ];
 
 function Connection() {
   const { state, client } = useAiConnect();
+
   if (state.status === 'connected') {
     return (
       <p className="status">
         Connected with {state.providerName}{state.model ? ` (${state.model})` : ''}{' '}
-        <button type="button" onClick={() => client.disconnect()}>{state.account ? 'Sign out' : 'Disconnect'}</button>
+        <button type="button" onClick={() => client.disconnect()}>
+          {state.account ? 'Sign out' : 'Disconnect'}
+        </button>
       </p>
     );
   }
+
   return <ConnectButton />;
 }
 
@@ -34,13 +40,27 @@ function HookChat() {
 function Chats() {
   const { state } = useAiConnect();
   const [mode, setMode] = useState(MODES[0].id);
+
   if (state.status !== 'connected') {
     return <p>Connect your AI to ask for a book that fits your mood.</p>;
   }
+
   return (
     <>
-      <SegmentedControl label="Mode" options={MODES} value={mode} onChange={setMode} />
-      {mode === 'hook' ? <HookChat /> : <SdkMode system={SYSTEM} />}
+      <SegmentedControl
+        label="Mode"
+        options={MODES}
+        value={mode}
+        onChange={setMode}
+      />
+
+      {mode === 'hook' ? (
+        <HookChat />
+      ) : mode === 'sdk' ? (
+        <SdkMode system={SYSTEM} />
+      ) : (
+        <PerformanceMonitor system={SYSTEM} />
+      )}
     </>
   );
 }

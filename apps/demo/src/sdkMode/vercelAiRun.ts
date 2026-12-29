@@ -6,12 +6,27 @@ import { catalogTools, MAX_STEPS, runTool } from './sdkRun.ts';
 import type { SdkRunner } from './sdkRun.ts';
 
 export const runVercelAi: SdkRunner = async (run) => {
-  const openai = createOpenAI({ apiKey: run.aiconnect.sdkOptions.apiKey, fetch: run.aiconnect.fetch });
-  const tools = Object.fromEntries((await catalogTools()).map((definition) => [definition.name, tool({
-    description: definition.description,
-    inputSchema: jsonSchema<Record<string, unknown>>(definition.inputSchema),
-    execute: (args, { toolCallId }) => runTool(run, { id: toolCallId, name: definition.name, arguments: args }),
-  })]));
+  const openai = createOpenAI({
+    apiKey: run.aiconnect.sdkOptions.apiKey,
+    fetch: run.aiconnect.fetch,
+  });
+
+  const tools = Object.fromEntries(
+    (await catalogTools()).map((definition) => [
+      definition.name,
+      tool({
+        description: definition.description,
+        inputSchema: jsonSchema<Record<string, unknown>>(definition.inputSchema),
+        execute: (args, { toolCallId }) =>
+          runTool(run, {
+            id: toolCallId,
+            name: definition.name,
+            arguments: args,
+          }),
+      }),
+    ]),
+  );
+
   const result = streamText({
     model: openai('gpt-6-luna'),
     system: run.system,
@@ -20,6 +35,7 @@ export const runVercelAi: SdkRunner = async (run) => {
     stopWhen: stepCountIs(MAX_STEPS),
     abortSignal: run.signal,
   });
+
   for await (const part of result.fullStream) {
     if (part.type === 'text-delta') {
       run.onText(part.text);
@@ -27,4 +43,6 @@ export const runVercelAi: SdkRunner = async (run) => {
       throw part.error;
     }
   }
+
+  run.onUsage?.(await result.usage);
 };

@@ -4,6 +4,7 @@
 
 import { toolResultStandIn } from '@tensorpass/aiconnect';
 import type { AiConnect, ToolCall } from '@tensorpass/aiconnect';
+import type { LanguageModelUsage } from 'ai';
 import { demoTools } from '../demoTools.ts';
 
 export interface SdkRun {
@@ -14,6 +15,7 @@ export interface SdkRun {
   onText: (delta: string) => void;
   onToolCall: (call: ToolCall) => void;
   onToolResult: (call: ToolCall, result: string) => void;
+  onUsage?: (usage: LanguageModelUsage) => void;
 }
 
 export type SdkRunner = (run: SdkRun) => Promise<void>;
